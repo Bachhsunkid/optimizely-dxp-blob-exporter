@@ -1,0 +1,2 @@
+# Holds each developer's own API secret.
+.env
