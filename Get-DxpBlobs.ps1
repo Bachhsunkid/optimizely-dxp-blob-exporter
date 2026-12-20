@@ -21,7 +21,7 @@
     Needs AzCopy v10 (offers to install it) and the EpiCloud module (installed if missing).
 
 .PARAMETER ProjectId
-    DXP project id (GUID), or a PaaS Portal address that contains it. Setting: PROJECT_ID.
+    DXP project id (GUID), or a PaaS Portal address that contains it. Setting: DXP_PROJECT_ID.
 
 .PARAMETER Environment
     Integration (default), Preproduction, Production, or an ADE name. Setting: DXP_ENVIRONMENT.
@@ -52,7 +52,9 @@
 
 .PARAMETER NoPrompt
     Never ask anything (automation): start without confirmation, and fail with a message
-    if a required value is missing. Production also needs -Force.
+    if a required value is missing. Production also needs -Force. Every question is answered
+    "no" (AzCopy is not installed, nothing is saved); the EpiCloud module is still installed
+    for the current user if it is missing.
 
 .PARAMETER Force
     Skip the confirmation asked before the download starts, also for Production.
@@ -115,7 +117,8 @@ function Write-Hint([string]$Message) { Write-Host "    $Message" -ForegroundCol
 
 function Test-Blank($Value) { return [string]::IsNullOrWhiteSpace([string]$Value) }
 
-# With -NoPrompt every question is answered "no": nothing is installed or saved silently.
+# With -NoPrompt every question is answered "no": AzCopy is not installed and nothing is saved.
+# (The EpiCloud module is the exception: it is installed for the current user without asking.)
 function Read-YesNo([string]$Question, [bool]$Default = $true) {
     if ($NoPrompt) { return $false }
     $hint = '[y/N]'
@@ -298,34 +301,34 @@ function Invoke-Main {
     # ---- 1. settings
     Write-Step '[1/4] Settings'
     $file        = Read-EnvFile $EnvFile
-    $project     = Resolve-Setting $ProjectId $file 'PROJECT_ID' ''
-    $key         = Resolve-Setting '' $file 'CLIENT_KEY' ''
-    $secret      = Resolve-Setting '' $file 'CLIENT_SECRET' ''
+    $project     = Resolve-Setting $ProjectId $file 'DXP_PROJECT_ID' ''
+    $key         = Resolve-Setting '' $file 'DXP_CLIENT_KEY' ''
+    $secret      = Resolve-Setting '' $file 'DXP_CLIENT_SECRET' ''
     $envName     = (Resolve-Setting $Environment $file 'DXP_ENVIRONMENT' 'Integration').Value
     $media       = (Resolve-Setting $Container $file 'DXP_BLOB_CONTAINER' '').Value
     $destSetting = Resolve-Setting $Destination $file 'DXP_BLOB_DESTINATION' $DefaultDestination
 
     $missing = @()
-    if (Test-Blank $project.Value) { $missing += 'PROJECT_ID' }
-    if (Test-Blank $key.Value)     { $missing += 'CLIENT_KEY' }
-    if (Test-Blank $secret.Value)  { $missing += 'CLIENT_SECRET' }
+    if (Test-Blank $project.Value) { $missing += 'DXP_PROJECT_ID' }
+    if (Test-Blank $key.Value)     { $missing += 'DXP_CLIENT_KEY' }
+    if (Test-Blank $secret.Value)  { $missing += 'DXP_CLIENT_SECRET' }
 
     $typed = @{}
     if ($missing.Count -gt 0) {
         if ($NoPrompt) { throw "Missing: $($missing -join ', '). Set them in $EnvFile (copy .env.example) or as environment variables." }
         Show-SetupHelp
-        if ($missing -contains 'PROJECT_ID') {
+        if ($missing -contains 'DXP_PROJECT_ID') {
             $project = [pscustomobject]@{ Value = ([string](Read-Host '    Project id (or portal address)')).Trim(); Source = 'your answer' }
         }
-        if ($missing -contains 'CLIENT_KEY') {
+        if ($missing -contains 'DXP_CLIENT_KEY') {
             $key = [pscustomobject]@{ Value = ([string](Read-Host '    Client key')).Trim(); Source = 'your answer' }
-            $typed['CLIENT_KEY'] = $key.Value
+            $typed['DXP_CLIENT_KEY'] = $key.Value
         }
-        if ($missing -contains 'CLIENT_SECRET') {
+        if ($missing -contains 'DXP_CLIENT_SECRET') {
             $secure = Read-Host '    Client secret (hidden)' -AsSecureString
             $plain  = (New-Object System.Management.Automation.PSCredential -ArgumentList 'x', $secure).GetNetworkCredential().Password.Trim()
             $secret = [pscustomobject]@{ Value = $plain; Source = 'your answer' }
-            $typed['CLIENT_SECRET'] = $plain
+            $typed['DXP_CLIENT_SECRET'] = $plain
         }
         if ((Test-Blank $key.Value) -or (Test-Blank $secret.Value)) { throw 'The client key and client secret are required.' }
     }
@@ -334,7 +337,7 @@ function Invoke-Main {
         throw "No project id (GUID) found in '$($project.Value)' (from $($project.Source)). Copy it from the PaaS Portal: address bar or API tab."
     }
     $id = $Matches[0].ToLowerInvariant()
-    if ($missing -contains 'PROJECT_ID') { $typed['PROJECT_ID'] = $id }
+    if ($missing -contains 'DXP_PROJECT_ID') { $typed['DXP_PROJECT_ID'] = $id }
 
     Write-Ok "Project $id (from $($project.Source)), environment $envName"
 

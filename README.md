@@ -29,9 +29,9 @@ cd optimizely-dxp-blob-exporter
 Fill in these three values. Don't have them? See [New to DXP?](#new-to-dxp)
 
 ```ini
-PROJECT_ID=
-CLIENT_KEY=
-CLIENT_SECRET=
+DXP_PROJECT_ID=
+DXP_CLIENT_KEY=
+DXP_CLIENT_SECRET=
 ```
 
 `.env` is ignored by git. Keep your secret there and nowhere else.
@@ -59,7 +59,7 @@ The tool ends by printing the setting with your real path. Merge it into your si
 ### Get your project id, key and secret
 
 1. Open the [PaaS Portal](https://paasportal.episerver.net/) and your project. No access? Ask your tech lead to add you.
-2. Copy the **project id**: the GUID in the address bar, also shown on the **API** tab. You can paste the whole address into `PROJECT_ID`.
+2. Copy the **project id**: the GUID in the address bar, also shown on the **API** tab. You can paste the whole address into `DXP_PROJECT_ID`.
 3. On the **API** tab, click **Add API credentials**. Name it (for example `anna local blobs`), tick **Integration** only, and save.
 4. Copy the **key** and **secret** right away. The secret is shown only once; if you lose it, delete the credential and create a new one.
 
@@ -82,7 +82,7 @@ Create your own credential instead of reusing the one from the deployment pipeli
 
 | By hand | The tool |
 |---|---|
-| Install EpiCloud and AzCopy | Checks both and installs what is missing (asks before installing AzCopy) |
+| Install EpiCloud and AzCopy | Checks both. A missing EpiCloud module is installed for your user without asking; AzCopy is installed only if you agree |
 | `Get-EpiStorageContainer` | Finds the media container and skips the others (logs, `bacpacs`, `sourcemaps`) |
 | `Get-EpiStorageContainerSasLink` | Requests a read-only link |
 | `azcopy sync "<sas link>" "<folder>" --delete-destination=false` | Runs it, then checks that the result looks like CMS blobs |
@@ -93,9 +93,9 @@ A value is taken from the first place that has one: **option > environment varia
 
 | Option | Setting (`.env` or environment variable) | Default |
 |---|---|---|
-| `-ProjectId` | `PROJECT_ID` | required |
-| | `CLIENT_KEY` | required |
-| | `CLIENT_SECRET` | required |
+| `-ProjectId` | `DXP_PROJECT_ID` | required |
+| | `DXP_CLIENT_KEY` | required |
+| | `DXP_CLIENT_SECRET` | required |
 | `-Environment` | `DXP_ENVIRONMENT` | `Integration` |
 | `-Container` | `DXP_BLOB_CONTAINER` | found automatically; asks if there are several |
 | `-Destination` | `DXP_BLOB_DESTINATION` | `~/dxp-blobs/{project}/{env}` |
@@ -108,7 +108,7 @@ Destinations accept `/` or `\`, `~`, and the tokens `{home}`, `{env}`, `{contain
 | `-ListContainers` | List the environment's storage containers and stop |
 | `-Mode Copy` | Download everything again and overwrite local files |
 | `-RetentionHours 8` | Keep the download link valid for longer (1-24 hours, default 4) |
-| `-NoPrompt` | Never ask: start without confirmation, fail if a required value is missing |
+| `-NoPrompt` | Never ask: start without confirmation, fail if a required value is missing. AzCopy is not installed; a missing EpiCloud module still is |
 | `-Force` | Skip the confirmation before the download, also for Production |
 
 Options go after the launcher:
@@ -119,7 +119,7 @@ Options go after the launcher:
 
 ### Automation
 
-Set `PROJECT_ID`, `CLIENT_KEY` and `CLIENT_SECRET` as environment variables and add `-NoPrompt` (for Production also `-Force`). The exit code is 0 on success and 1 on failure.
+Set `DXP_PROJECT_ID`, `DXP_CLIENT_KEY` and `DXP_CLIENT_SECRET` as environment variables and add `-NoPrompt` (for Production also `-Force`). The exit code is 0 on success and 1 on failure.
 
 ### Use it with several projects
 
@@ -132,7 +132,7 @@ By default each project and environment downloads to its own folder, so their fi
 | What you see | What to do |
 |---|---|
 | `401` or `403` | The key or secret is wrong or incomplete, or the credential does not have that environment ticked. Create a new credential. |
-| `404` | Check `PROJECT_ID` and the environment name. |
+| `404` | Check `DXP_PROJECT_ID` and the environment name. |
 | The wrong project is used | Answer `n` at the confirmation. The `[1/4] Settings` step shows where the project id came from. An environment variable overrides `.env`. |
 | Every image is still broken | Restart the site. Check that `Path` is the folder that directly contains the folders with 32-character names. |
 | Some images are missing | The database and the blobs are from different environments or dates. Use a recent database from the same environment. |
